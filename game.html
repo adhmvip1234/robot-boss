@@ -1,0 +1,111 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0716">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>روبوت بوس · Robot Boss</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0716;color:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;position:fixed;inset:0;z-index:0}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+#top{display:flex;direction:ltr;justify-content:space-between;align-items:flex-start;gap:8px}
+#hpWrap{direction:rtl}
+#right{direction:rtl}
+#hpWrap{width:min(46vw,280px)}
+#hpBar{height:15px;border-radius:9px;background:#1b1430;border:2px solid #4b3b78;overflow:hidden}
+#hpFill{height:100%;width:100%;background:linear-gradient(90deg,#ff4d4d,#ffb13b);transition:width .12s}
+#hpTxt{font-size:11px;opacity:.85;margin-top:3px;letter-spacing:.3px}
+#right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#score{font-size:13px;font-weight:800;background:#1b1430cc;border:2px solid #4b3b78;border-radius:12px;padding:5px 11px;white-space:nowrap}
+#wave{font-size:11px;font-weight:700;background:#2a1b4dcc;border:1px solid #6b57a8;border-radius:10px;padding:3px 9px}
+#bossWrap{position:absolute;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top));width:min(76vw,520px);display:none}
+#bossBar{height:13px;border-radius:8px;background:#1b1430;border:2px solid #ff2d2d99;overflow:hidden}
+#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff2d2d,#ffb13b)}
+#bossName{font-size:10px;text-align:center;margin-top:2px;color:#ffb0b0;letter-spacing:1px}
+#weap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));font-size:11px;background:#1b1430cc;border:1px solid #6b57a8;border-radius:10px;padding:4px 10px;opacity:.9}
+#joy{position:absolute;left:calc(16px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#1b143070;border:2px solid #6b57a8;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#4fe3ff44;border:2px solid #4fe3ff}
+#fire{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:#ff2f9033;border:3px solid #ff2f90;pointer-events:auto;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px;touch-action:none}
+#fire.on{background:#ff2f9099;transform:scale(.95)}
+#pauseBtn{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top));width:38px;height:38px;border-radius:11px;background:#1b1430cc;border:1px solid #6b57a8;display:flex;align-items:center;justify-content:center;font-size:15px;pointer-events:auto}
+#lock{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ff2f90;border-radius:50%;display:none;box-shadow:0 0 12px #ff2f9088}
+#lock:after{content:"";position:absolute;inset:9px;border:1px dashed #ff9ad0;border-radius:50%}
+.screen{position:fixed;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background:radial-gradient(circle at 50% 28%,#41286f,#0b0716 72%)}
+.screen.show{display:flex}
+.screen h1{margin:0 0 4px;font-size:clamp(26px,8vw,40px);letter-spacing:1px;text-shadow:0 0 22px #ff2f9088}
+.screen .sub{margin:0 0 10px;font-size:12px;letter-spacing:3px;color:#b9a6ff}
+.screen p{margin:6px 0;font-size:13px;line-height:1.7;opacity:.88;max-width:420px}
+.btn{pointer-events:auto;margin-top:10px;padding:14px 40px;border-radius:16px;border:0;font-weight:900;font-size:18px;
+  background:linear-gradient(180deg,#4fe3ff,#2f7bff);color:#06121f;box-shadow:0 8px 26px #2f7bff55}
+.btn.ghost{background:#1b1430cc;color:#cfc4ff;border:1px solid #6b57a8;box-shadow:none;font-size:15px;padding:11px 26px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.opt{pointer-events:auto;font-size:12px;padding:9px 14px;border-radius:12px;background:#1b1430cc;border:1px solid #6b57a8;color:#cfc4ff}
+.opt.on{background:#4fe3ff26;border-color:#4fe3ff;color:#bff6ff}
+.credit{margin-top:16px;font-size:11px;opacity:.7;line-height:1.9}
+.credit a{color:#4fe3ff;text-decoration:none}
+#stat{margin:10px 0;font-size:15px;line-height:2}
+#stat b{color:#4fe3ff}
+</style></head><body>
+<div id="hud">
+  <div id="top">
+    <div id="hpWrap"><div id="hpBar"><div id="hpFill"></div></div><div id="hpTxt">الصحة 100</div></div>
+    <div id="right"><div id="score">النقاط 0</div><div id="wave">الموجة 1</div></div>
+  </div>
+  <div id="bossWrap"><div id="bossBar"><div id="bossFill"></div></div><div id="bossName">الزعيم</div></div>
+  <div id="pauseBtn">II</div>
+  <div id="lock"></div>
+  <div id="weap">مدفع</div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="fire">نار</div>
+</div>
+
+<div class="screen show" id="menu">
+  <h1>روبوت بوس</h1>
+  <div class="sub">ROBOT BOSS</div>
+  <p>ميكا في شارع نيون، موجات روبوتات بتيجي عليك، وزعيم كل 5 موجات.</p>
+  <button class="btn" id="play">ابدأ اللعب</button>
+  <div class="row">
+    <div class="opt" id="menuSettings">⚙ الإعدادات</div>
+    <div class="opt" id="menuFull">⛶ ملء الشاشة</div>
+  </div>
+  <div class="credit">المطور: ادهم ياسر محمد · 7adhm Studios<br><a href="https://wa.me/201097399624">واتساب 01097399624</a></div>
+</div>
+
+<div class="screen" id="settings">
+  <h1 style="font-size:24px">الإعدادات</h1>
+  <p>الجودة</p>
+  <div class="row" id="qrow">
+    <div class="opt" data-q="auto">تلقائي</div><div class="opt" data-q="low">منخفض</div>
+    <div class="opt" data-q="mid">متوسط</div><div class="opt" data-q="high">عالي</div>
+  </div>
+  <p>الصوت</p>
+  <div class="row" id="srow"><div class="opt" data-s="sfx">صوت اللعبة</div><div class="opt" data-s="music">الموسيقى</div></div>
+  <div class="row"><div class="opt" id="closeSettings">رجوع</div></div>
+</div>
+
+<div class="screen" id="pause">
+  <h1 style="font-size:26px">وقف مؤقت</h1>
+  <button class="btn" id="resume">كمل</button>
+  <div class="row"><div class="opt" id="pauseSettings">⚙ الإعدادات</div><div class="opt" id="quit">من الأول</div></div>
+</div>
+
+<div class="screen" id="over">
+  <h1 style="font-size:30px;color:#ff5a7a">خلصت</h1>
+  <div id="stat"></div>
+  <button class="btn" id="again">العب تاني</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script>
+window.__errs=[];
+addEventListener('error',e=>{window.__errs.push((e.message||'')+' @ '+(e.filename||'')+':'+(e.lineno||''));document.title='ERR '+window.__errs.join(' | ');},true);
+addEventListener('unhandledrejection',e=>{window.__errs.push('REJ '+(e.reason&&e.reason.message||e.reason));document.title='ERR '+window.__errs.join(' | ');});
+</script>
+<script type="module" src="./game.js"></script>
+</body></html>
